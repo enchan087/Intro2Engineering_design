@@ -14,8 +14,19 @@ ecg_base_corr = ecg - baseline;
 % moving average filter
 ecg_filt = movmean(ecg_base_corr, P.smoothWin);
 
+% threshold: 1초 구간마다 최댓값을 구하고 그 median을 기준으로 삼는다.
+% 전체 max를 쓰면 스파이크 하나가 기준을 끌어올려 진짜 R을 놓친다.
+% 스파이크는 1초 구간 하나에만 들어가므로 median은 거의 변하지 않는다.
+seg_len = P.Fs;                                    % 1 s
+n_seg = max(1, floor(length(ecg_filt) / seg_len)); % 측정 시작 직후(1초 미만)도 1구간
+seg_max = zeros(n_seg, 1);
+for k = 1 : n_seg
+    seg = ecg_filt((k-1)*seg_len + 1 : min(k*seg_len, end));
+    seg_max(k) = max(seg);
+end
+threshold = median(seg_max) * P.thresholdRatio;
+
 % find peaks: threshold보다 크고 양옆 샘플보다 큰 점
-threshold = max(ecg_filt) * P.thresholdRatio;
 is_peak = zeros(size(ecg_filt), 'logical');
 for i = 2 : length(ecg_filt) - 1
     if (ecg_filt(i) > threshold) && ...

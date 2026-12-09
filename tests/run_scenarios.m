@@ -8,7 +8,9 @@ function R = run_scenarios(label, P, quiet)
 %       BPM오차 = 숫자가 나온 창의 평균 오차, NaN = BPM을 못 낸 창 비율,
 %       ±5BPM = 정답(전극 탈리 창은 NaN 표시가 정답)과 5 BPM 이내인 창 비율
 % 사용 예: cd tests; run_scenarios('v2')
-addpath(fileparts(fileparts(mfilename('fullpath'))));  % ecg_analyze, ecg_params
+if isempty(which('ecg_analyze'))  % compare_versions가 다른 버전을 올려 둔 경우는 그대로 사용
+    addpath(fileparts(fileparts(mfilename('fullpath'))));
+end
 if nargin < 1, label = ''; end
 if nargin < 2 || isempty(P), P = ecg_params(); end
 if nargin < 3, quiet = false; end
@@ -79,12 +81,16 @@ S(end+1) = struct('name', 'wander',   'desc', '베이스라인 흔들림 (심호
     'scn', struct('wander', 0.4), 'show_t0', 10);
 S(end+1) = struct('name', 'spike',    'desc', '움직임 스파이크 (전극 톡 치기)', ...
     'scn', struct('spikes', [6.3 14.2 22.7], 'spike_amp', 1.5), 'show_t0', 12);
+S(end+1) = struct('name', 'spike_weak', 'desc', '약한 신호(R 0.2 V) + 스파이크 (접촉 나쁜 전극 건드림)', ...
+    'scn', struct('r_amp', 0.2, 'spikes', [6.3 14.2 22.7], 'spike_amp', 1.5), 'show_t0', 12);
 S(end+1) = struct('name', 'amp_drop', 'desc', 'R 진폭 감소 (자세 변경, 전극 접촉 약화)', ...
     'scn', struct('amp_drop_at', 15), 'show_t0', 12);
 S(end+1) = struct('name', 'tall_T',   'desc', 'T파 큼 (전극 위치 변경)', ...
     'scn', struct('t_amp', 0.4), 'show_t0', 10);
 S(end+1) = struct('name', 'fast_hr',  'desc', '빠른 심박 150 BPM (운동 직후)', ...
     'scn', struct('hr', 150), 'show_t0', 10);
+S(end+1) = struct('name', 'slow_hr',  'desc', '느린 심박 45 BPM (운동선수 안정시)', ...
+    'scn', struct('hr', 45), 'show_t0', 10);
 S(end+1) = struct('name', 'lead_off', 'desc', '전극 탈리 12~17 s (전극 하나 뗌)', ...
     'scn', struct('lead_off', [12 17]), 'show_t0', 9);
 S(end+1) = struct('name', 'inverted', 'desc', '극성 반전 (LA/RA 전극 바꿔 붙임)', ...

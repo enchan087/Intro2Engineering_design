@@ -4,6 +4,6 @@ function P = ecg_params()
 P.Fs = 250;              % sampling rate (Hz)
 P.baselineWin = 51;      % baseline 추정 movmean 창 (samples, 51 = 0.2 s)
 P.smoothWin = 7;         % 잡음 제거 movmean 창 (samples)
-P.thresholdRatio = 0.7;  % threshold = max(ecg_filt) * 이 값
+P.thresholdRatio = 0.5;  % threshold = median(1초 구간별 최댓값) * 이 값
 P.refractory = 0.3;      % R 다음 이 시간(s) 안의 후보는 같은 박동으로 봄 (최대 200 BPM)
 end
