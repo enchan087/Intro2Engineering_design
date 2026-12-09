@@ -6,6 +6,8 @@ function [ecg, r_true, lead_off] = make_synthetic_ecg(scn, Fs, dur)
 d.seed = 1;  d.hr = 72;  d.r_amp = 0.6;  d.t_amp = 0.15;
 d.noise = 0.01;  d.mains = 0;  d.wander = 0.05;
 d.spikes = [];  d.spike_amp = 2.0;
+d.spike_between = [];   % k번째와 k+1번째 R 한가운데에 스파이크
+d.weak_beats = [];      % 이 번호의 박동은 진폭 15%로 (순간적인 신호 약화)
 d.amp_drop_at = Inf;  d.amp_drop_to = 0.25;
 d.lead_off = [];  d.invert = false;
 f = fieldnames(d);
@@ -30,6 +32,7 @@ w = zeros(N,1);
 for k = 1:numel(r_true)
     a = scn.r_amp;
     if r_true(k) >= scn.amp_drop_at, a = scn.amp_drop_to; end
+    if any(k == scn.weak_beats), a = 0.15*a; end
     g = a/0.6;   % 전극 접촉이 나빠지면 파형 전체가 작아짐
     waves = [-0.20  0.08*g       0.025;
              -0.035 -0.08*g      0.010;
@@ -47,8 +50,9 @@ ecg = 1.65 + w + scn.wander*sin(2*pi*0.3*t) + 0.5*scn.wander*sin(2*pi*0.07*t) ..
       + scn.noise*randn(N,1) + scn.mains*sin(2*pi*60*t);
 
 % 움직임 아티팩트 (짧고 큰 스파이크)
-for k = 1:numel(scn.spikes)
-    ecg = ecg + scn.spike_amp*exp(-((t - scn.spikes(k)).^2)/(2*0.015^2));
+ts = [scn.spikes(:); (r_true(scn.spike_between) + r_true(scn.spike_between + 1))/2];
+for k = 1:numel(ts)
+    ecg = ecg + scn.spike_amp*exp(-((t - ts(k)).^2)/(2*0.015^2));
 end
 
 % 전극 탈리: 입력이 떠서 전원 잡음이 크게 들어오고 출력이 포화됨

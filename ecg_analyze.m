@@ -52,5 +52,9 @@ peak_idx = keep;
 % heart rate
 beat_time = (peak_idx - 1) / P.Fs;
 RR_interval = beat_time(2:end) - beat_time(1:end-1);
-heart_rate = 60 / mean(RR_interval);
+
+% R을 하나 놓치면 RR이 약 2배, 스파이크를 R로 세면 RR이 쪼개져 짧아진다.
+% mean은 이런 값 하나에 끌려가지만 median은 거의 안 변한다.
+% (튀는 RR만 빼고 mean 하는 방식도 시도했으나 허용 범위 값에 민감했음: CHANGELOG v5)
+heart_rate = 60 / median(RR_interval);
 end
