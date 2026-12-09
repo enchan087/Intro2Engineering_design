@@ -12,6 +12,7 @@ s = serialport(port,baud_rate);
 Fs = 250; % Hz
 measureTime = 5; % second
 ecg = [];
+ecg_all = [];  % 측정 전체 기록 (종료 시 recordings/에 저장 -> tests/replay_recording.m으로 재처리)
 
 % Processing parameter (filter size / threshold는 ecg_params.m에서 바꿈)
 P = ecg_params();
@@ -22,7 +23,8 @@ while isgraphics(fig)  % figure 종료 시 측정 종료
     % ECG measurement   
     data = readline(s);
     new_ecg = str2double(split(data,',')); 
-    ecg = [ecg; new_ecg];        
+    ecg = [ecg; new_ecg];
+    ecg_all = [ecg_all; new_ecg];
     if length(ecg) > Fs * measureTime            
         ecg = ecg(end-Fs*measureTime+1:end);
     end
@@ -56,8 +58,15 @@ while isgraphics(fig)  % figure 종료 시 측정 종료
 
 end
 
-% Disconnect 
+% Disconnect
 clear s
+
+% 측정 기록 저장 (figure 창을 닫아 끝낼 때만 저장됨. Ctrl+C로 멈추면 저장 안 됨)
+rec_dir = fullfile(fileparts(which('ecg_analyze')), 'recordings');
+if ~exist(rec_dir, 'dir'), mkdir(rec_dir); end
+rec_file = fullfile(rec_dir, ['rec_' char(datetime('now','Format','yyyyMMdd_HHmmss')) '.mat']);
+save(rec_file, 'ecg_all', 'Fs', 'P');
+fprintf('저장: %s (%.1f s)\n', rec_file, length(ecg_all)/Fs);
 
 
 
