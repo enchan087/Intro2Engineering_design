@@ -1,12 +1,12 @@
 function R = replay_recording(file, tags, ref_bpm, show_t)
 % final.m이 저장한 실측 기록을 여러 버전으로 다시 처리해 '같은 데이터'에서 비교한다.
 %   file    : recordings/rec_*.mat
-%   tags    : 비교할 버전, 예 {'v2','v6'}. 'current' = 작업 중인 파일. 생략 시 v2~v6
+%   tags    : 비교할 버전, 예 {'v2','v7'}. 'current' = 작업 중인 파일. 생략 시 v2~v7
 %   ref_bpm : 손목 맥박(30초 x 2)이나 스마트워치로 잰 기준 BPM. 생략 또는 [] 가능
 %   show_t  : 이 시각(s)에 끝나는 5초 파형을 버전별로 그림. 생략 시 기록 가운데
 % 그림은 기록 파일 옆에 <이름>_bpm.png (시간에 따른 BPM), <이름>_wave.png (파형+검출 R)
 % 사용 예: cd tests; replay_recording('../recordings/rec_20261210_101500.mat', {'v2','v6'}, 72, 20)
-if nargin < 2 || isempty(tags), tags = {'v2', 'v3', 'v4', 'v5', 'v6'}; end
+if nargin < 2 || isempty(tags), tags = {'v2', 'v3', 'v4', 'v5', 'v6', 'v7'}; end
 if nargin < 3, ref_bpm = []; end
 restore = onCleanup(@() use_version(''));  % 오류/Ctrl+C로 멈춰도 현재 코드로 복귀
 S = load(file);                       % ecg_all, Fs, P (측정 당시 파라미터)

@@ -6,7 +6,8 @@ function R = run_scenarios(label, P, quiet)
 %   quiet : true면 표 출력 안 함 (sweep_params.m용)
 % 지표: Se = 실제 R 중 검출한 비율, PPV = 검출한 것 중 진짜 R 비율,
 %       BPM오차 = 숫자가 나온 창의 평균 오차, NaN = BPM을 못 낸 창 비율,
-%       ±5BPM = 정답(전극 탈리 창은 NaN 표시가 정답)과 5 BPM 이내인 창 비율
+%       ±5BPM = 정답과 5 BPM 이내인 창 비율
+%               (전극 탈리가 섞였거나 정답 R이 2개 미만인 창은 NaN 표시가 정답)
 % 사용 예: cd tests; run_scenarios('v2')
 if isempty(which('ecg_analyze'))  % compare_versions가 다른 버전을 올려 둔 경우는 그대로 사용
     addpath(fileparts(fileparts(mfilename('fullpath'))));

@@ -1,7 +1,7 @@
 # 실시간 ECG R-피크 검출기 (Arduino Uno + AD8232 + MATLAB)
 
 Arduino가 250 Hz로 ECG를 보내면 MATLAB이 베이스라인 교정, 필터링, R-피크 검출을 하고 BPM을 실시간으로 표시합니다.
-제공 코드(`ref/`)에서 시작해 버전마다 문제 하나를 찾아 고쳤고, 각 버전은 git 태그(`v0`~`v6`)로 남아 있습니다.
+제공 코드(`ref/`)에서 시작해 버전마다 문제 하나를 찾아 고쳤고, 각 버전은 git 태그(`v0`~`v7`)로 남아 있습니다.
 버전별 문제, 원인, 해결, 결과는 [CHANGELOG.md](CHANGELOG.md)에 정리되어 있습니다.
 
 ## 구성
@@ -25,6 +25,29 @@ make upload PORT=/dev/cu.usbmodemXXXX        # 컴파일 + 업로드 (PORT 생�
 ```
 MATLAB에서 `final.m` 실행. 포트는 `final.m`의 `port = port_list(end);`에서 환경에 맞게 바꿉니다. figure 창을 닫으면 측정이 끝납니다.
 
+<!-- AUTO-GENERATED: Makefile -->
+| 명령 | 설명 |
+|---|---|
+| `make compile` | `arduino-cli compile --fqbn arduino:avr:uno --output-dir build firmware/ecg_measure_live` |
+| `make upload [PORT=...]` | compile 후 `arduino-cli upload`. PORT 생략 시 `arduino-cli board list`에서 `arduino:avr` 보드 자동 선택 |
+| `make ports` | `arduino-cli board list` |
+
+`FQBN` 기본값 `arduino:avr:uno` (`make compile FQBN=...`로 변경).
+<!-- /AUTO-GENERATED -->
+
+## 파라미터 (`ecg_params.m`)
+<!-- AUTO-GENERATED: ecg_params.m -->
+| 이름 | 값 | 의미 | 도입 |
+|---|---|---|---|
+| `Fs` | 250 | sampling rate (Hz) | v2 |
+| `baselineWin` | 51 | baseline 추정 movmean 창 (samples, 0.2 s) | v1 |
+| `smoothWin` | 7 | 잡음 제거 movmean 창 (samples) | v1 |
+| `thresholdRatio` | 0.5 | threshold = median(1초 구간별 최댓값) × 이 값 | v2 (0.7×max) → v4 |
+| `minAmp` | 0.05 | threshold 절대 하한 (V) | v7 |
+| `refractory` | 0.3 | R 다음 이 시간(s) 안의 후보는 같은 박동 (최대 200 BPM) | v3 |
+| `leadOffAsNaN` | true | 펌웨어가 탈리 샘플을 `nan`으로 보냄 (tests만 사용) | v6 |
+<!-- /AUTO-GENERATED -->
+
 ## 버전 이동
 ```bash
 git tag                 # v0 ~ v7
@@ -47,10 +70,23 @@ git checkout main       # 최신으로 복귀
 ## 합성 신호 테스트 (하드웨어 없이 비교)
 ```matlab
 cd tests
-run_scenarios('v6')                          % 시나리오별 Se/PPV/BPM 오차, 그림은 tests/out/v6/
-sweep_params                                 % filter size / threshold를 바꿔 가며 비교
-compare_versions({'v2','v3','v4','v5','v6'}) % 태그별 코드를 꺼내 같은 조건으로 비교
+run_scenarios('v7')                               % 시나리오별 Se/PPV/BPM 오차, 그림은 tests/out/v7/
+sweep_params                                      % filter size / threshold를 바꿔 가며 비교
+compare_versions({'v2','v3','v4','v5','v6','v7'}) % 태그별 코드를 꺼내 같은 조건으로 비교
 ```
+
+<!-- AUTO-GENERATED: tests/*.m 함수 헤더 -->
+| 함수 | 하는 일 |
+|---|---|
+| `R = run_scenarios(label, P, quiet)` | 합성 30초를 5초 창, 0.1초 간격으로 채점. `label`이 있으면 `tests/out/<label>/`에 그림 저장 |
+| `sweep_params()` | `baselineWin`, `smoothWin`, `thresholdRatio`, `refractory`, `minAmp`를 하나씩 바꿔 ±5 BPM 비율 표 출력 |
+| `compare_versions(tags)` | 태그별 `ecg_analyze.m`/`ecg_params.m`으로 같은 시나리오 실행, markdown 표 출력 |
+| `R = replay_recording(file, tags, ref_bpm, show_t)` | 실측 기록(.mat)을 버전별로 재처리, 표 + `_bpm.png`/`_wave.png` |
+| `[ecg, r_true, lead_off] = make_synthetic_ecg(scn, Fs, dur)` | 시나리오 struct로 합성 ECG 생성 (ADC 양자화, 3.3 V 포화 포함) |
+| `use_version(tag)` | 태그 코드를 MATLAB path에 올림. `''`이면 현재 코드로 복귀 |
+<!-- /AUTO-GENERATED -->
+
+채점 규칙: 전극 탈리가 섞였거나 심전도가 없는(정답 R 2개 미만) 5초 창은 '--'(NaN) 표시가 정답입니다.
 30초 합성 신호를 `final.m`과 같은 방식(5초 창, 0.1초씩 이동)으로 처리해 채점합니다. 시드가 고정되어 있어 결과가 매번 같습니다.
 
 ±5 BPM 이내 비율 (%):
@@ -81,7 +117,7 @@ replay_recording('../recordings/rec_20261210_101500.mat', {'v2','v6'}, 72, 20)
   옛 버전이 탈리 잡음에 속는 모습을 보이려면 `git checkout v5` 후 `make upload`로 옛 펌웨어를 올려서 녹화하세요.
 
 ## 실측으로 확인할 것
-위 결과는 **합성 신호** 기준입니다. 과제는 실제 측정 결과로 설명해야 하므로 아래 조건을 실제로 만들어 녹화하고, `replay_recording`으로 v2~v6을 같은 기록에서 비교하세요.
+위 결과는 **합성 신호** 기준입니다. 과제는 실제 측정 결과로 설명해야 하므로 아래 조건을 실제로 만들어 녹화하고, `replay_recording`으로 v2~v7을 같은 기록에서 비교하세요.
 기준 심박은 손목 맥박을 30초 세어 ×2 하거나 스마트워치 값을 씁니다. 조건마다 30초 이상 녹화하고 파일 이름에 조건을 메모해 두면 편합니다.
 
 | 시나리오 | 실제로 재현하는 방법 | v2에서 예상되는 증상 |
@@ -93,6 +129,7 @@ replay_recording('../recordings/rec_20261210_101500.mat', {'v2','v6'}, 72, 20)
 | amp_drop / missed | 측정 중 팔 자세 바꾸기, 전극 살짝 들기 | 작은 R 누락, BPM 낮게 |
 | fast_hr | 제자리 뛰기 1분 직후 측정 | (v2도 대체로 정상) |
 | lead_off | 측정 중 전극 하나 떼기 | 잡음으로 엉뚱한 BPM 표시 |
+| flat | 측정 중 A0 선 빼기 (v6 이하에서) | 심전도 없이 잡음으로 그럴듯한 BPM 표시 |
 | inverted | LA와 RA 전극 바꿔 붙이기 | S파를 R로 표시 (BPM은 맞음) |
 
 ## 남은 문제 (v7)
