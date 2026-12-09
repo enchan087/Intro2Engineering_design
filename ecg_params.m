@@ -1,0 +1,8 @@
+function P = ecg_params()
+% 처리 파라미터. filter size / threshold 실험은 여기 값만 바꾼다.
+% final.m(실측)과 tests/run_scenarios.m(합성 신호)이 같은 값을 쓴다.
+P.Fs = 250;              % sampling rate (Hz)
+P.baselineWin = 51;      % baseline 추정 movmean 창 (samples, 51 = 0.2 s)
+P.smoothWin = 7;         % 잡음 제거 movmean 창 (samples)
+P.thresholdRatio = 0.7;  % threshold = max(ecg_filt) * 이 값
+end
