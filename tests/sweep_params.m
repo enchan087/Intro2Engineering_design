@@ -5,7 +5,8 @@ function sweep_params()
 P0 = ecg_params();
 runs = {'baselineWin',    [25 51 101 151];
         'smoothWin',      [1 3 7 11 15];
-        'thresholdRatio', [0.3 0.5 0.7 0.9]};
+        'thresholdRatio', [0.3 0.5 0.7 0.9];
+        'refractory',     [0 0.2 0.3 0.4]};
 R = run_scenarios('', P0, true);
 fprintf('\n%-20s', '설정');
 fprintf(' %8s', R.name);
