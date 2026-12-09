@@ -1,0 +1,95 @@
+# 실시간 ECG R-피크 검출기 (Arduino Uno + AD8232 + MATLAB)
+
+Arduino가 250 Hz로 ECG를 보내면 MATLAB이 베이스라인 교정, 필터링, R-피크 검출을 하고 BPM을 실시간으로 표시합니다.
+제공 코드(`ref/`)에서 시작해 버전마다 문제 하나를 찾아 고쳤고, 각 버전은 git 태그(`v0`~`v6`)로 남아 있습니다.
+버전별 문제, 원인, 해결, 결과는 [CHANGELOG.md](CHANGELOG.md)에 정리되어 있습니다.
+
+## 구성
+| 파일 | 역할 |
+|---|---|
+| `firmware/ecg_measure_live/ecg_measure_live.ino` | A0 250 Hz 샘플링, 25개/줄 CSV 전송. v6부터 전극 탈리(LO±) 샘플은 `nan` |
+| `final.m` | 시리얼 수신 → 최근 5초 버퍼 → `ecg_analyze` → 그래프 + BPM 표시 |
+| `ecg_analyze.m` | 베이스라인 교정, 필터링, R-피크 검출, BPM 계산 |
+| `ecg_params.m` | filter size, threshold 등 파라미터 (실측/테스트 공용) |
+| `tests/` | 합성 ECG로 문제 상황을 재현하고 버전끼리 비교하는 도구 |
+| `Makefile` | arduino-cli 빌드/업로드 |
+
+## 배선 (L14-2)
+AD8232 3.3V → Arduino 3.3V, GND → GND, OUTPUT → A0, LO+ → D10, LO− → D11.
+전극: LA(왼팔), RA(오른팔), RL(오른다리, 잡음 감소).
+
+## 실행
+```bash
+make ports                                   # 보드 포트 확인
+make upload PORT=/dev/cu.usbmodemXXXX        # 컴파일 + 업로드 (PORT 생략 시 자동 탐색)
+```
+MATLAB에서 `final.m` 실행. 포트는 `final.m`의 `port = port_list(end);`에서 환경에 맞게 바꿉니다. figure 창을 닫으면 측정이 끝납니다.
+
+## 버전 이동
+```bash
+git tag                 # v0 ~ v6
+git checkout v2         # 수업 기본 코드 상태로 (MATLAB + 펌웨어 모두)
+make upload             # 펌웨어도 그 버전으로 바꾸려면
+git checkout main       # 최신으로 복귀
+```
+| 태그 | 내용 |
+|---|---|
+| v0 | 제공 코드 (수신만) |
+| v1 | `movmean(ecg,51)` 베이스라인 교정 + 7점 이동평균 (L14-2) |
+| v2 | `0.7*max` threshold + 양옆 비교로 R 검출, `60/mean(RR)` (L14-2) |
+| v3 | 불응기 0.3 s: 한 박동 중복 검출(R 잔물결, T파) 제거 |
+| v4 | threshold를 1초 구간 최댓값의 median 기준으로: 스파이크/진폭 변화에 강건 |
+| v5 | BPM을 `60/median(RR)`로: 놓친 박동, 스파이크로 생긴 틀린 RR에 강건 |
+| v6 | 펌웨어 LO± 감지 → `nan` 전송, MATLAB은 '전극 탈리' 표시 |
+
+## 합성 신호 테스트 (하드웨어 없이 비교)
+```matlab
+cd tests
+run_scenarios('v6')                          % 시나리오별 Se/PPV/BPM 오차, 그림은 tests/out/v6/
+sweep_params                                 % filter size / threshold를 바꿔 가며 비교
+compare_versions({'v2','v3','v4','v5','v6'}) % 태그별 코드를 꺼내 같은 조건으로 비교
+```
+30초 합성 신호를 `final.m`과 같은 방식(5초 창, 0.1초씩 이동)으로 처리해 채점합니다. 시드가 고정되어 있어 결과가 매번 같습니다.
+
+±5 BPM 이내 비율 (%):
+| 버전 | clean | noisy | wander | spike | spike_weak | spike_mid | missed | amp_drop | tall_T | fast_hr | slow_hr | lead_off | inverted |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| v2 | 99.6 | 99.6 | 99.6 | 38.6 | 38.6 | 39.8 | 60.2 | 96.4 | 99.6 | 96.4 | 100.0 | 60.2 | 100.0 |
+| v3 | 100.0 | 100.0 | 100.0 | 39.0 | 39.0 | 40.2 | 60.6 | 96.8 | 100.0 | 100.0 | 100.0 | 60.6 | 100.0 |
+| v4 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 40.2 | 60.6 | 100.0 | 100.0 | 100.0 | 100.0 | 60.6 | 100.0 |
+| v5 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 60.6 | 100.0 |
+| v6 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+
+v2에서 baseline/smooth 창 크기와 threshold를 바꿨을 때 무너지는 경우(`tests/out/v2_*`)는 CHANGELOG v2에 있습니다.
+
+## 실측으로 확인할 것
+위 결과는 **합성 신호** 기준입니다. 과제는 실제 측정 결과로 설명해야 하므로 아래 조건을 실제로 만들어 v2와 v6을 비교하세요.
+기준 심박은 손목 맥박을 30초 세어 ×2 하거나 스마트워치 값을 씁니다.
+
+| 시나리오 | 실제로 재현하는 방법 | v2에서 예상되는 증상 |
+|---|---|---|
+| clean | 의자에 가만히 앉기 | 정상 |
+| noisy / filter size | RL 전극 떼기, 케이블 흔들기, `smoothWin`을 1이나 15로 | 박동당 2번 검출, BPM 약 2배 |
+| tall_T | `baselineWin`을 151로, 전극 위치 바꾸기 | T파를 R로 셈, BPM 약 2배 |
+| spike / spike_mid | 측정 중 전극을 손가락으로 톡 치기 | BPM이 'NaN'이 되거나 튐 |
+| amp_drop / missed | 측정 중 팔 자세 바꾸기, 전극 살짝 들기 | 작은 R 누락, BPM 낮게 |
+| fast_hr | 제자리 뛰기 1분 직후 측정 | (v2도 대체로 정상) |
+| lead_off | 측정 중 전극 하나 떼기 | 잡음으로 엉뚱한 BPM 표시 |
+| inverted | LA와 RA 전극 바꿔 붙이기 | S파를 R로 표시 (BPM은 맞음) |
+
+## 남은 문제 (v6)
+1. 스파이크는 여전히 R로 표시됨(빨간 원). BPM은 median RR 덕분에 견디지만 그림의 표시는 틀림.
+2. 순간적으로 약해진 박동은 놓침 (BPM은 견딤).
+3. 극성 반전 시 S파 위치에 표시됨 (BPM은 맞음).
+4. 전극을 다시 붙인 직후 AD8232 출력이 자리 잡는 과도 구간은 합성 신호에 넣지 않았음. 실측에서 확인 필요.
+5. 측정 시작 후 약 2초, 탈리 후 재부착 뒤 5초 동안은 '--' 표시 (5초 창 기준이라).
+6. MATLAB 처리와 그리기가 한 줄(0.1 s)보다 오래 걸리면 시리얼 데이터가 쌓여 화면이 늦어질 수 있음. 실측에서 지연이 커지는지 확인 필요.
+7. 합성 신호에는 근육 잡음(EMG), 큰 심박 변이 등이 없음. 실측 결과가 다를 수 있음.
+
+## AI 활용 내역
+- **수업 코드 그대로 (AI 없음)**: v1, v2의 `movmean(ecg,51)`, `movmean(·,7)`, `threshold = 0.7*max`, 양옆 비교 for문, `60/mean(RR)` (L14-2 슬라이드).
+- **AI(Claude) 도움**:
+  - `tests/` 전체: 합성 ECG 생성, 시나리오 채점, 파라미터 sweep, 버전 비교 도구.
+  - v3 불응기, v4 구간 median threshold, v5 median RR: 문제 원인 분석과 해결 아이디어. 코드에는 수업에서 다룬 함수만 사용 (for, if, `median`, `max`, `min`, `floor`, `find`, `isempty`, 논리 인덱싱).
+  - v6 펌웨어 LO± 감지(`digitalRead`, `nan` 전송)와 MATLAB의 `any(isnan(ecg))` 처리.
+  - 발표 영상에서 각 코드가 어떻게 동작하고 왜 그 문제에 맞는지는 CHANGELOG의 "문제 → 원인 → 해결 → 결과" 순서로 설명할 수 있습니다.
