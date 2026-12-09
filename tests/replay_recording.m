@@ -8,6 +8,7 @@ function R = replay_recording(file, tags, ref_bpm, show_t)
 % 사용 예: cd tests; replay_recording('../recordings/rec_20261210_101500.mat', {'v2','v6'}, 72, 20)
 if nargin < 2 || isempty(tags), tags = {'v2', 'v3', 'v4', 'v5', 'v6'}; end
 if nargin < 3, ref_bpm = []; end
+restore = onCleanup(@() use_version(''));  % 오류/Ctrl+C로 멈춰도 현재 코드로 복귀
 S = load(file);                       % ecg_all, Fs, P (측정 당시 파라미터)
 ecg = S.ecg_all;  Fs = S.Fs;
 win = 5*Fs;  hop = 25;                % final.m과 같이 5초 창, 한 줄(25샘플)마다 갱신
@@ -59,7 +60,6 @@ for k = 1:numel(tags)
     ylabel('ECG (V)');
     title(sprintf('%s — Heart Rate: %.1f BPM', tags{k}, h), 'Interpreter', 'none');
 end
-use_version('');
 
 figure(f1);
 if ~isempty(ref_bpm), yline(ref_bpm, 'k--', 'DisplayName', '기준'); end
