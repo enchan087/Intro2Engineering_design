@@ -14,6 +14,13 @@ ecg_base_corr = ecg - baseline;
 % moving average filter
 ecg_filt = movmean(ecg_base_corr, P.smoothWin);
 
+% 전극 탈리: 펌웨어가 보낸 nan이 창 안에 있으면 그 사이 잡음을 R로 세지 않도록 측정 불가 처리
+if any(isnan(ecg))
+    peak_idx = zeros(0, 1);
+    heart_rate = NaN;
+    return;
+end
+
 % threshold: 1초 구간마다 최댓값을 구하고 그 median을 기준으로 삼는다.
 % 전체 max를 쓰면 스파이크 하나가 기준을 끌어올려 진짜 R을 놓친다.
 % 스파이크는 1초 구간 하나에만 들어가므로 median은 거의 변하지 않는다.

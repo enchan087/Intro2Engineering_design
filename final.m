@@ -45,7 +45,9 @@ while isgraphics(fig)  % figure 종료 시 측정 종료
     plot(t(peak_idx),ecg_filt(peak_idx),'ro');
     hold off;
     xlabel('Time (Seconds)'); ylabel('ECG (V)');
-    if isnan(heart_rate)
+    if any(isnan(ecg))
+        title('Heart Rate: -- BPM (전극 탈리: 전극 확인)');
+    elseif isnan(heart_rate)
         title('Heart Rate: -- BPM (R-peak 부족)');
     else
         title(sprintf('Heart Rate: %.2f BPM', heart_rate));

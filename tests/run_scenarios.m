@@ -112,9 +112,9 @@ tru = r_true(r_true >= s.show_t0 & r_true < s.show_t0 + 5) - s.show_t0;
 
 fig = figure('Visible', 'off', 'Position', [0 0 900 300]);
 plot(t, ecg_filt, 'k'); grid on; hold on;
-plot(t(pk), ecg_filt(pk), 'ro', 'LineWidth', 1.5);
+plot([t(pk); NaN], [ecg_filt(pk); NaN], 'ro', 'LineWidth', 1.5);  % NaN: 피크 0개여도 범례 유지
 yl = ylim;
-plot(tru, yl(1) + 0.05*(yl(2)-yl(1)) + 0*tru, 'g^', 'MarkerFaceColor', 'g');
+plot([tru; NaN], yl(1) + 0.05*(yl(2)-yl(1)) + 0*[tru; NaN], 'g^', 'MarkerFaceColor', 'g');
 hold off;
 xlabel('Time (Seconds)'); ylabel('ECG (V)');
 title(sprintf('[%s] %s — Heart Rate: %.1f BPM (정답 %.1f)', label, s.name, hr, ...

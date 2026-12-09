@@ -6,4 +6,8 @@ P.baselineWin = 51;      % baseline 추정 movmean 창 (samples, 51 = 0.2 s)
 P.smoothWin = 7;         % 잡음 제거 movmean 창 (samples)
 P.thresholdRatio = 0.5;  % threshold = median(1초 구간별 최댓값) * 이 값
 P.refractory = 0.3;      % R 다음 이 시간(s) 안의 후보는 같은 박동으로 봄 (최대 200 BPM)
+
+% 펌웨어 동작 표시 (tests/run_scenarios.m만 사용):
+% v6 펌웨어부터 전극 탈리 샘플을 nan으로 보낸다
+P.leadOffAsNaN = true;
 end
