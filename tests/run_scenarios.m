@@ -45,9 +45,9 @@ for k = 1:numel(S)
         end
         fn = fn + sum(~used & tru >= t0 + tol & tru <= t0 + 5 - tol);
 
-        % BPM 채점: 전극 탈리가 섞인 창은 NaN(측정 불가 표시)이 정답
+        % BPM 채점: 전극 탈리가 섞였거나 심전도가 없는 창은 NaN('--' 표시)이 정답
         nn(end+1) = isnan(hr); %#ok<AGROW>
-        if any(lead_off(st:st+win-1))
+        if any(lead_off(st:st+win-1)) || numel(tru) < 2
             ok(end+1) = isnan(hr); %#ok<AGROW>
         else
             hr_true = 60/mean(diff(tru));
@@ -97,6 +97,8 @@ S(end+1) = struct('name', 'slow_hr',  'desc', '느린 심박 45 BPM (운동선�
     'scn', struct('hr', 45), 'show_t0', 10);
 S(end+1) = struct('name', 'lead_off', 'desc', '전극 탈리 12~17 s (전극 하나 뗌)', ...
     'scn', struct('lead_off', [12 17]), 'show_t0', 9);
+S(end+1) = struct('name', 'flat',     'desc', '심전도 없음 (A0 선 빠짐, AD8232 전원 불량)', ...
+    'scn', struct('r_amp', 0), 'show_t0', 10);
 S(end+1) = struct('name', 'inverted', 'desc', '극성 반전 (LA/RA 전극 바꿔 붙임)', ...
     'scn', struct('invert', true), 'show_t0', 10);
 end

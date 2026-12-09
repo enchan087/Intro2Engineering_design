@@ -33,6 +33,10 @@ for k = 1 : n_seg
 end
 threshold = median(seg_max) * P.thresholdRatio;
 
+% 심전도가 없으면(A0 선 빠짐 등) 잡음만 남아 threshold도 몇 mV로 내려가고,
+% 잡음 봉우리를 R로 세어 그럴듯한 BPM이 나온다. 그래서 절대 하한을 둔다.
+threshold = max(threshold, P.minAmp);
+
 % find peaks: threshold보다 크고 양옆 샘플보다 큰 점
 is_peak = zeros(size(ecg_filt), 'logical');
 for i = 2 : length(ecg_filt) - 1

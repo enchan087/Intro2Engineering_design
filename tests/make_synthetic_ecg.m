@@ -44,6 +44,7 @@ for k = 1:numel(r_true)
     end
 end
 if scn.invert, w = -w; end
+if scn.r_amp == 0, r_true = []; end   % 심전도 없음: 맞혀야 할 R도 없음
 
 % 베이스라인 흔들림(호흡/움직임) + 잡음 + 전원 잡음
 ecg = 1.65 + w + scn.wander*sin(2*pi*0.3*t) + 0.5*scn.wander*sin(2*pi*0.07*t) ...

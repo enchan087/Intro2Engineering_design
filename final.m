@@ -50,7 +50,7 @@ while isgraphics(fig)  % figure 종료 시 측정 종료
     if any(isnan(ecg))
         title('Heart Rate: -- BPM (전극 탈리: 전극 확인)');
     elseif isnan(heart_rate)
-        title('Heart Rate: -- BPM (R-peak 부족)');
+        title('Heart Rate: -- BPM (R-peak 부족 또는 신호 없음)');
     else
         title(sprintf('Heart Rate: %.2f BPM', heart_rate));
     end
